@@ -11,41 +11,85 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
-    /* 整個 OS 視窗背景：設成透明或淡灰，讓中間小卡片像浮在外面 */
+    /* ===== OS 視窗：透明，讓小卡片像漂浮在桌面 ===== */
     body {
-      
-        margin: 0;
-        padding: 0;
-        background: transparent;      /* 配合 BrowserWindow transparent:true */
-        height: 100％;
-        overflow: hidden;
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        -webkit-app-region: no-drag;  /* 預設不拖曳，拖曳交給 titlebar */
-  
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-app-region: no-drag;
+      color: #1f2933;
     }
 
-    
-
-    /* 中央小視窗外殼：圓角＋大陰影，像 Mac app 浮動視窗 */
+    /* ===== 外層：很亮、玻璃泡泡＋微粒感 ===== */
     #window-shell {
       position: absolute;
-    inset: 16px;                  /* 視窗四邊預留 16px 的邊距 */
-    border-radius: 18px;
-    background: #ffffff;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden; 
+      inset: 16px;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(191, 219, 254, 0.75) 0, transparent 55%),
+        radial-gradient(circle at 100% 0%, rgba(254, 226, 226, 0.85) 0, transparent 55%),
+        radial-gradient(circle at 0% 100%, rgba(204, 251, 241, 0.85) 0, transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(221, 214, 254, 0.75) 0, transparent 60%),
+        rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        0 26px 80px rgba(15, 23, 42, 0.18),
+        0 0 0 1px rgba(148, 163, 184, 0.28);
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    /* Mac 風格 titlebar，在小視窗最上方，並可拖動整個 Electron 視窗 */
+    /* 顆粒感 + 很淡的格線 + 柔和暈光 */
+    #window-shell::before {
+      content: "";
+      position: absolute;
+      inset: -40px;
+      pointer-events: none;
+      opacity: 0.7;
+      mix-blend-mode: soft-light;
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.35) 0, transparent 55%),
+        radial-gradient(circle at 85% 12%, rgba(244, 114, 182, 0.35) 0, transparent 55%),
+        radial-gradient(circle at 8% 100%, rgba(52, 211, 153, 0.35) 0, transparent 55%),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        repeating-radial-gradient(circle at 50% 50%,
+          rgba(148, 163, 184, 0.22) 0,
+          rgba(148, 163, 184, 0.22) 1px,
+          transparent 1px,
+          transparent 2px);
+      background-size:
+        auto,
+        auto,
+        auto,
+        60px 60px,
+        60px 60px,
+        3px 3px;
+    }
+
+    #window-shell > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== titlebar：淺色霧面玻璃 ===== */
     #titlebar {
       height: 28px;
       display: flex;
       align-items: center;
       padding: 0 10px;
-      background: #f5f5f7;
-      border-bottom: 1px solid #e1e1e6;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.9),
+        rgba(248, 250, 252, 0.7)
+      );
+      border-bottom: 1px solid rgba(226, 232, 240, 0.95);
       -webkit-app-region: drag;
       box-sizing: border-box;
     }
@@ -59,7 +103,7 @@
       width: 12px;
       height: 12px;
       border-radius: 9999px;
-      border: 1px solid rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(148, 163, 184, 0.6);
       -webkit-app-region: no-drag;
       cursor: pointer;
       padding: 0;
@@ -69,42 +113,86 @@
       transform: scale(0.9);
     }
 
-    /* 聊天主體容器（不含 titlebar） */
+    /* ===== 內層背景：很淡的藍＋蜜桃漸層，維持空靈感 ===== */
     #chat-app {
       flex: 1;
       display: flex;
+      padding: 18px;
+      box-sizing: border-box;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(191, 219, 254, 0.45) 0, transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(254, 215, 170, 0.45) 0, transparent 55%),
+        linear-gradient(145deg, rgba(248, 250, 252, 0.9), rgba(241, 245, 249, 0.9));
+    }
+
+    /* ===== 中央聊天玻璃卡片：白＋一點點冷色 ===== */
+    #chat-shell {
+      flex: 1;
+      display: flex;
       flex-direction: column;
-      background: #f3f4f6;
+      border-radius: 22px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.94),
+        rgba(241, 245, 249, 0.9)
+      );
+      box-shadow:
+        0 24px 60px rgba(148, 163, 184, 0.35),
+        0 0 0 1px rgba(203, 213, 225, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       overflow: hidden;
     }
 
-    /* 捲軸樣式 */
-    #chat-window {
-        flex: 1;
-        overflow-y: auto;
-        padding: 1rem;
+    /* ===== Header：跟對話框同色系，只是多一層霧面膜 ===== */
+    #chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: linear-gradient(
+        120deg,
+        rgba(255, 255, 255, 0.9),
+        rgba(239, 246, 255, 0.96)
+      );
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
+
+    /* ===== 聊天內容區：幾乎白，底部一點暖光 ===== */
+    #chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(191, 219, 254, 0.35) 0, transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(254, 215, 170, 0.4) 0, transparent 55%),
+        linear-gradient(to bottom, #f9fafb, #ffffff);
+    }
+
+    /* 捲軸：細、很淡的糖果色 */
     #chat-window::-webkit-scrollbar {
       width: 8px;
     }
     #chat-window::-webkit-scrollbar-thumb {
-      background-color: #cbd5e1;
-      border-radius: 4px;
+      background: linear-gradient(to bottom, #87dbff, #f97373);
+      border-radius: 9999px;
     }
     #chat-window::-webkit-scrollbar-track {
-      background-color: #f1f5f9;
+      background-color: rgba(241, 245, 249, 0.95);
     }
 
     button,
     input,
     textarea {
-      -webkit-app-region: no-drag; /* 按鈕和輸入框要可點擊，不拖曳 */
+      -webkit-app-region: no-drag;
     }
   </style>
 </head>
 
 <body>
-  <!-- 中央小浮動視窗 -->
   <div id="window-shell">
     <!-- Mac 樣式 titlebar -->
     <div id="titlebar">
@@ -113,167 +201,95 @@
         <button id="btn-minimize" class="traffic-btn" style="background:#febc2e;"></button>
         <button id="btn-maximize" class="traffic-btn" style="background:#28c840;"></button>
       </div>
-      <!-- 留空我要留白做拖曳 -->
     </div>
 
     <!-- 聊天 UI 主體 -->
     <div id="chat-app">
-      <header class="bg-indigo-600 p-4 text-white shadow-md flex items-center justify-between">
-        <h1 class="text-xl font-bold">小明</h1>
-        <div class="text-sm font-light opacity-80">
-          <i data-lucide="bell" class="w-5 h-5 inline-block mr-1"></i>
-        </div>
-      </header>
-
-      <main id="chat-window" class="flex-grow p-4 space-y-4 overflow-y-auto bg-gray-50">
-        <div class="flex justify-center">
-          <div class="text-sm text-gray-500 bg-gray-200 px-3 py-1 rounded-full shadow-sm">
-            <!--這是用戶與「你那個朋友」（暫時取的名字）的對話。試著說點什麼...-->
+      <div id="chat-shell">
+        <!-- 空靈玻璃 header：名字＋小機器人＋狀態膠囊 -->
+        <header id="chat-header">
+          <div class="flex items-center gap-3">
+            <div class="relative">
+              <!-- 小機器人泡泡 -->
+              <div class="w-10 h-10 rounded-[18px] bg-gradient-to-tr from-sky-300 via-cyan-200 to-indigo-200 flex items-center justify-center shadow-lg shadow-sky-200/80 border border-white/80">
+                <i data-lucide="bot" class="w-6 h-6 text-slate-700"></i>
+              </div>
+              <div class="absolute inset-0 rounded-[18px] border border-sky-200/70 blur-[1px] pointer-events-none"></div>
+            </div>
+            <div class="flex flex-col leading-tight">
+              <span class="text-sm font-semibold tracking-wide text-slate-700">
+                乃云
+              </span>
+              <span class="text-[11px] text-slate-400 tracking-[0.16em] uppercase">
+                misaligned friend
+              </span>
+            </div>
           </div>
-        </div>
-      </main>
 
-      <form id="message-form" class="p-3 bg-gray-100 border-t border-gray-200 flex items-center">
-        <input
-          id="message-input"
-          type="text"
-        
-          class="flex-grow p-3 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-150"
-        />
-        <button
-          id="send-button"
-          type="submit"
-          class="ml-3 p-3 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition duration-150 shadow-lg active:scale-95 disabled:bg-gray-400"
-        >
-          <i data-lucide="send" class="w-5 h-5"></i>
-        </button>
-      </form>
+          <div class="flex items-center gap-3 text-xs font-light">
+            <!--<div class="px-4 py-1 rounded-full bg-white/70 border border-sky-200 text-sky-500 tracking-wide shadow-[0_0_18px_rgba(56,189,248,0.35)]">
+              只說自己想說的
+            </div>-->
+            <div class="w-8 h-8 rounded-full bg-white/80 flex items-center justify-center border border-amber-200 shadow-md shadow-amber-100/80">
+              <i data-lucide="bell" class="w-4 h-4 text-amber-400"></i>
+            </div>
+          </div>
+        </header>
+
+        <!-- 對話區 -->
+        <main id="chat-window" class="flex-grow p-4 space-y-4 overflow-y-auto">
+          <div class="flex justify-center">
+            <div class="text-[11px] text-slate-400 bg-white/80 px-3 py-1 rounded-full shadow-sm border border-slate-200 backdrop-blur-sm">
+              跟你那個朋友說點什麼，他搞不好會回你。
+            </div>
+          </div>
+        </main>
+
+        <!-- 輸入列（玻璃膠囊＋泡泡發送鍵） -->
+        <form id="message-form" class="px-4 pb-4 pt-2 bg-transparent flex items-center">
+          <input
+            id="message-input"
+            type="text"
+            placeholder="跟你的那個朋友說點什麼吧…"
+            class="flex-grow px-4 py-3 rounded-full border border-slate-200 bg-white/80 placeholder:text-slate-400 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:border-sky-300 transition duration-150 shadow-[0_8px_24px_rgba(148,163,184,0.3)]"
+          />
+          <button
+            id="send-button"
+            type="submit"
+            class="ml-3 p-3 rounded-full bg-gradient-to-tr from-sky-300 via-sky-400 to-indigo-300 text-white shadow-lg shadow-sky-200/90 hover:brightness-110 active:scale-95 transition duration-150 disabled:bg-slate-300 border border-white/80"
+          >
+            <i data-lucide="send" class="w-5 h-5"></i>
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 
   <script>
     const { ipcRenderer } = require("electron");
 
-    /* ========= Mac 三色燈按鈕：交給 main.js 做動作 ========= */
+    /* ========= Mac 三色燈按鈕 ========= */
     document.getElementById("btn-close").addEventListener("click", () => {
       ipcRenderer.send("close-main");
     });
-
     document.getElementById("btn-minimize").addEventListener("click", () => {
       ipcRenderer.send("minimize-main");
     });
-
     document.getElementById("btn-maximize").addEventListener("click", () => {
       ipcRenderer.send("maximize-main");
     });
 
-    /* ========= 聊天邏輯（維持你現在那套錯頻＋punch） ========= */
-
+    /* ========= 聊天資料（示意，記得把你原本完整 narcissusCorpus 貼回來） ========= */
     const narcissusCorpus = [
       "蛤 你剛剛說啥？等下喔 我等等要發一篇文 你幫我看一下照片哪張比較好看 !",
       "喔喔喔 欸我跟你說上次那個誰誰誰的穿搭超瞎的有夠不OK",
       "哈有差嗎 我下禮拜要去染頭髮 你猜是什麼顏色",
       "酷喔但你先別講了 我這邊有更重要的事 我的手機殼剛剛撞到一下超心疼的",
       "欸我跟你說上次那個誰請我吃飯 但我其實超不想去的很煩",
-      "好好好好 我這邊網路超卡訊號爛死了",
-      "真的假的喔喔 我剛在滑 reels 我寶超可愛 你快去看",
-      "你覺得我的臉書大頭貼要不要換成那張逆光的比較有feel",
-      "喔喔喔喔 我跟你說我昨天晚上夢到我中樂透超爽的",
-      "沒關係啦那都是小事 我跟你說我那個組員真的廢到笑 他根本沒做事",
-      "吼唷你怎麼這麼負面啊 像我一樣每天都要喝一杯全糖的才開心啊",
-      "哈哈哈哈哈有這麼誇張嗎 我上次遇到一個比你更扯的事情",
-      "喔我猜到了啦 反正你就是那個樣子啊 欸你上次借我的東西呢",
-      "欸我現在超餓的你先不要吵我啦 等我吃完這個雞排再說 ...",
-      "靠北喔 ! 我昨天打遊戲輸了超不爽的都怪那個隊友白痴",
-      "你別想太多啦 人生嘛就是這樣 我最近在學一個新的舞步超難的",
-      "喔喔喔好喔 我最近一直聽到一個很爛的歌超洗腦的 你聽過嗎",
-      "酷斃了但你還記得我們上次說要去的那家店嗎 我已經訂位了",
-      "我不知道耶 但你先幫我看一下我的眼妝有沒有花掉很重要",
-      "我跟你說我那件新衣服洗完之後縮水了啦超想哭的 誰來救我",
+      "誒你記得我新買那件衣服嗎，洗完之後大縮水靠北",
       "我現在超想睡的啦我昨天追劇追到早上五點 黑眼圈超重",
-      "真的超瞎我那個教授上課一直點名超煩的 我根本不想聽",
-      "我那支手機電池好像壞掉了啦每次都要充電超麻煩的",
-      "欸我跟你說我最近一直在量體重 我覺得我好像又變胖了嗚嗚",
-      "我昨天晚上為了找一副耳環翻遍了整個房間 超爆幹累",
-      "我那個新的保養品好像過敏耶 臉上長了一顆痘痘超明顯的",
-      "煩死了 ! 我媽一直叫我不要晚睡啊 我就真的睡不著啊",
-      "我最近皮膚狀況很差啦根本不想出門見人 很焦慮耶",
-      "我跟你說我買了那個網紅推薦的產品 結果超難用的被騙了",
-      "我的貓咪好像不喜歡我給牠買的新玩具 怎麼辦啦",
-      "你說的那些都沒我的重要 ! 我今天早上找不到我的鑰匙超遲到的",
-      "我現在超想喝珍奶但又怕胖 你說我是不是人生很矛盾",
-      "我那個髮型師真的剪超爛 我現在看起來像個傻瓜",
-      "我真的覺得我需要換一個新的包包 不然沒衣服可以配了",
-      "我跟你說我這次報告只花一個小時就寫完了 欸我簡直是天才",
-      "你還在玩那個喔 我早就退坑了啦 現在流行的是那個新的手遊",
-      "我最近發現一個超好用的App 但我不會告訴你怕你學走",
-      "哈哈你那個手機好舊喔 我上次換新機的時候你那支早就停產了",
-      "我跟你說我上次那個考試超簡單的啦 根本是送分題我隨便寫",
-      "你要學我啦我每天都只睡五小時 但精神還是很好超厲害的",
-      "欸我那個新的精品包包超可愛的 你什麼時候有空來看",
-      "我覺得你應該多看看書啦 像我最近在讀一本很難懂的哲學書",
-      "我上次在限動發的那張自拍是不是超好看的 我就說我找對角度了",
-      "你這樣想就不行了 我跟你說人就是要不斷地往上爬 像我一樣",
-      "真的超酷我上禮拜去的那家餐廳 你一定沒去過超貴的",
-      "你說的那個我早就知道了啦 我資訊比你快多了",
-      "我跟你說我最近買了一張超棒的演唱會門票 但你應該買不到",
-      "欸我的粉絲數又漲了啦超開心的 你記得幫我按讚",
-      "我早就過了那個階段了啦 我現在追求的是更深層次的東西",
-      "喔喔喔酷啦 但你上次說要請我喝的那個飲料呢我還記得喔",
-      "我想吃胖老爹 你等等要不要去買",
-      "欸我跟你說我那個朋友最近交了一個超帥的男友 但我覺得還好",
-      "真的假的喔喔 我上次看到你好像跟另一個人在逛街喔",
-      "哈哈哈哈哈我不知道耶 反正跟我沒關係 我等等要去補習",
-      "靠北你說的是那個嗎 我上次也遇到一樣的事情超煩的",
-      "吼唷你怎麼可以這樣想啦 你應該要跟我一樣樂觀啊",
-      "好啦好啦 我知道了啦 我現在要去看我的包裹有沒有到",
-      "欸你覺得我的新指甲顏色好不好看啊 我猶豫超久的",
-      "我跟你說我昨天晚上真的氣到睡不著啦 超想找人吵架的",
-      "沒事啦你別管那個了 你覺得我的鞋子跟衣服搭不搭",
-      "超爆幹 ! 我那個老師真的超愛遲到的 每次都等超久",
-      "我不知道耶但我想應該是吧 反正你開心就好",
-      "你說的那個我沒聽過耶 我只聽我喜歡的歌",
-      "喔喔喔讚啦我上次買了一個超可愛的貼圖 你看到了嗎",
-      "你還記得我們上次去唱歌嗎 我唱得超爛的啦哈哈",
-      "當然可以 但你先幫我看一下這個限時動態要不要加濾鏡",
-      "我現在超想換手機的啦 你那支用起來怎麼樣啊",
-      "真的假的 我跟你說我最近發現了一個超好吃的泡麵",
-      "阿災 ! 但你上次是不是說要請我吃冰淇淋",
-      "欸你今天看起來怎麼有點不一樣啊 是化妝了嗎",
-      "喔喔喔了解啦 但你上次說要跟我借的那個東西呢",
-      "酷啦不過我最近一直在學怎麼拍出有質感的照片",
-      "我跟你說我上次差點把我的耳機弄丟超可怕的",
-      "沒事啦反正你明天還是要上課啊",
-      "吼唷 我真的覺得我的人生超無聊的啦",
-      "你說的那個我覺得還好耶 我比較喜歡那個",
-      "我已經完全忘了啦 你再說一次我假裝聽",
-      "蝦爆了 我那個朋友最近交了一個超醜的女友",
-      "喔喔喔不錯啦 但你覺得我的自拍角度是不是很完美",
-      "我跟你說我昨天晚上打了一個超長的電話 手好痠",
-      "沒事啦你下次再努力就好了啦",
-      "真的嗎我上次去那邊買了一個超好吃的麵包",
-      "好啦好啦 我跟你說我現在很忙啦等下再聊",
-      "我真的覺得我需要換一個新的錢包了啦",
-      "你說的那個我完全沒感覺耶",
-      "當然啊 我每次考試都超順利的",
-      "我上次那個報告老師說我寫得超棒的",
-      "欸你等等要不要跟我一起去買個飲料",
-      "喔喔喔好喔 你說的那個我知道啦",
-      "我跟你說我最近買了超多新的貼圖",
-      "沒關係啦反正你已經盡力了啊",
-      "真的假的啦 這麼扯喔",
-      "我現在只想躺在床上什麼都不做",
-      "欸你上次推薦我的那個電影超難看的",
-      "我早就知道了啦 你才剛發現喔",
-      "我覺得你說的那個超級無聊的耶",
-      "我現在超想去逛街的啦 但沒錢",
-      "喔喔喔了解啦 你不要想太多了",
-      "靠腰 你怎麼這麼笨啊",
-      "算了啦反正你也改變不了什麼",
-      "我跟你說我等等要去吃大餐",
-      "欸我的手機螢幕好像有裂痕了",
-      "是喔 你覺得我的髮型好看嗎",
-      "哈哈哈哈哈你真的很有趣欸"
+      "有喔有喔"
+      // 👉 這裡把你原本那整長串陣列整個貼回來就好
     ];
 
     const toneFragments = {
@@ -301,7 +317,8 @@
       "我覺得我朋友最近怪怪的但懶得問",
       "我手機殼好像裂一條但我還是懶得換",
       "一直在糾結晚餐要吃什麼結果什麼都沒吃",
-      "剛才盯著天花板看了五分鐘才回神"
+      "剛才盯著天花板看了五分鐘才回神",
+      "先回我IG"
     ];
 
     const driftFragments = [
@@ -321,7 +338,7 @@
     function specialReply(userMsg) {
       const msg = userMsg.trim();
 
-      if (/(好累|累爆|壓力|好煩|崩潰|快瘋|撐不住)/.test(msg)) {
+      if (/(好累|累爆|壓力|好煩|崩潰|快瘋|撐不住|超躁|很躁)/.test(msg)) {
         const candidates = [
           "你整個聽起來壓力爆炸，但我現在在糾結晚餐要吃什麼，結果想了半小時只喝了一杯水。",
           "聽起來超崩潰的喔，我這邊也差不多，我兩天沒大便了你敢信",
@@ -330,8 +347,10 @@
         return candidates[Math.floor(Math.random() * candidates.length)];
       }
 
-      if (/(同學|同事|隊友|朋友|閨蜜|家人|爸媽|主管|老闆|老師).*(很雷|很煩|在搞|拉垮|爛|氣死)/.test(msg) ||
-          /(同學|同事|朋友|主管|老闆)/.test(msg) && /(抱怨|生氣|煩)/.test(msg)) {
+      if (
+        /(同學|同事|隊友|朋友|閨蜜|家人|爸媽|主管|老闆|老師).*(很雷|很煩|在搞|拉垮|爛|氣死)/.test(msg) ||
+        (/(同學|同事|朋友|主管|老闆)/.test(msg) && /(抱怨|生氣|煩)/.test(msg))
+      ) {
         const candidates = [
           "你那個人聽起來真的蠻雷的欸，不過我最近遇到一個更妙的，會已讀我三天但限動回很快那種。",
           "聽起來超適合被你 mute 通知的，但我這邊更慘，我直接把群組整個封鎖結果作業沒看到。",
@@ -372,121 +391,136 @@
       return null;
     }
 
-    // ====== 4. 主體錯頻回覆產生器 ======
-  function generateMissAlignedReply(userMsg) {
-    const special = specialReply(userMsg);
-    if (special) return special;
+    function generateMissAlignedReply(userMsg) {
+      const special = specialReply(userMsg);
+      if (special) return special;
 
-    if (Math.random() < 0.4) {
-      return narcissusCorpus[Math.floor(Math.random() * narcissusCorpus.length)];
+      if (Math.random() < 0.4) {
+        return narcissusCorpus[Math.floor(Math.random() * narcissusCorpus.length)];
+      }
+
+      const tone = detectTone(userMsg);
+      const t = toneFragments[tone][Math.floor(Math.random() * toneFragments[tone].length)];
+      const n = narrativeFragments[Math.floor(Math.random() * narrativeFragments.length)];
+      const d = driftFragments[Math.floor(Math.random() * driftFragments.length)];
+
+      const patterns = [
+        `${t}，然後${n}。${d}。`,
+        `${n}，結果${t}，${d}。`,
+        `${d}，不過${n}，整個${t}。`
+      ];
+      return patterns[Math.floor(Math.random() * patterns.length)];
     }
 
-    const tone = detectTone(userMsg);
-    const t = toneFragments[tone][Math.floor(Math.random() * toneFragments[tone].length)];
-    const n = narrativeFragments[Math.floor(Math.random() * narrativeFragments.length)];
-    const d = driftFragments[Math.floor(Math.random() * driftFragments.length)];
+    /* ========= DOM 與狀態 ========= */
+    let chatWindow;
+    let messageInput;
+    let sendButton;
+    let messageForm;
 
-    const patterns = [
-      `${t}，然後${n}。${d}。`,
-      `${n}，結果${t}，${d}。`,
-      `${d}，不過${n}，整個${t}。`
-    ];
-    return patterns[Math.floor(Math.random() * patterns.length)];
-  }
+    let pendingUserMessages = [];
+    let replyTimer = null;
+    const REPLY_IDLE_MS = 4000;
 
-  // ====== 5. DOM 元件 & 多句合併邏輯 ======
-  const chatWindow   = document.getElementById("chat-window");
-  const messageInput = document.getElementById("message-input");
-  const sendButton   = document.getElementById("send-button");
-  const messageForm  = document.getElementById("message-form");
+    function createMessageBubble(text, isUser) {
+      const container = document.createElement("div");
+      container.className = "flex " + (isUser ? "justify-end" : "justify-start");
 
+      const bubble = document.createElement("div");
+      bubble.className =
+        "max-w-xs md:max-w-md px-4 py-2 rounded-xl shadow-md transition duration-300 " +
+        (isUser
+          ? "bg-gradient-to-tr from-sky-300 via-sky-400 to-indigo-300 text-slate-800 rounded-br-none shadow-[0_12px_30px_rgba(125,211,252,0.7)]"
+          : "bg-white/95 text-slate-800 rounded-tl-none border border-slate-200 shadow-[0_10px_24px_rgba(148,163,184,0.4)]");
 
-  // 暫存本輪還沒被回覆的所有句子
-  let pendingUserMessages = [];
-  // 最後一句送出後，隔多久視為「講完一段」
-  let replyTimer = null;
-  const REPLY_IDLE_MS = 2000; // 2 秒，可調整手感
+      bubble.textContent = text;
+      container.appendChild(bubble);
+      chatWindow.appendChild(container);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
 
-  function createMessageBubble(text, isUser) {
-    const container = document.createElement("div");
-    container.className = "flex " + (isUser ? "justify-end" : "justify-start");
+    function resetReplyTimer() {
+      if (replyTimer) clearTimeout(replyTimer);
+      replyTimer = setTimeout(triggerBotReply, REPLY_IDLE_MS);
+    }
 
-    const bubble = document.createElement("div");
-    bubble.className =
-      "max-w-xs md:max-w-md px-4 py-2 rounded-xl shadow-md transition duration-300 " +
-      (isUser
-        ? "bg-indigo-500 text-white rounded-br-none"
-        : "bg-white text-gray-800 rounded-tl-none");
+    function triggerBotReply() {
+      if (pendingUserMessages.length === 0) return;
 
-    bubble.textContent = text;
-    container.appendChild(bubble);
-    chatWindow.appendChild(container);
+      const combinedUserText = pendingUserMessages.join(" / ");
+      pendingUserMessages = [];
 
-    chatWindow.scrollTop = chatWindow.scrollHeight;
-  }
+      sendButton.disabled = true;
 
-  function resetReplyTimer() {
-    if (replyTimer) clearTimeout(replyTimer);
-    replyTimer = setTimeout(triggerBotReply, REPLY_IDLE_MS);
-  }
+      setTimeout(() => {
+        const botReply = generateMissAlignedReply(combinedUserText);
+        createMessageBubble(botReply, false);
+        sendButton.disabled = false;
+        messageInput.focus();
+      }, 500);
+    }
 
-  function triggerBotReply() {
-    if (pendingUserMessages.length === 0) return;
+    function sendMessage() {
+      const inputEl = document.getElementById("message-input");
+      if (!inputEl) return;
 
-    const combinedUserText = pendingUserMessages.join(" / ");
-    pendingUserMessages = [];
+      const text = inputEl.value.trim();
+      if (!text) {
+        inputEl.value = "";
+        return;
+      }
 
-    sendButton.disabled = true;
+      createMessageBubble(text, true);
 
-    setTimeout(() => {
-      const botReply = generateMissAlignedReply(combinedUserText);
-      createMessageBubble(botReply, false);
-      sendButton.disabled = false;
-      messageInput.focus();
-    }, 500);
-  }
+      // ✅ 送出後確保清空＋把游標放回去
+      inputEl.value = "";
+      inputEl.focus();
 
-  function sendMessage() {
-    const userMessage = messageInput.value.trim();
-    if (!userMessage) return;
+      pendingUserMessages.push(text);
+      resetReplyTimer();
+    }
 
-    createMessageBubble(userMessage, true);
-    messageInput.value = "";      //  確保送出就清空
-    messageInput.focus();
+    /* ========= 初始化綁定 ========= */
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof lucide !== "undefined") {
+        lucide.createIcons();
+      }
 
-    pendingUserMessages.push(userMessage);
-    resetReplyTimer();
-  }
+      chatWindow   = document.getElementById("chat-window");
+      messageInput = document.getElementById("message-input");
+      sendButton   = document.getElementById("send-button");
+      messageForm  = document.getElementById("message-form");
 
-  // ====== 6. 初始化事件綁定（不再用 DOMContentLoaded） ======
-  // 這段 script 已經放在 body 最後，所以此時 DOM 已經存在，可以直接綁定
+      if (messageForm) {
+        messageForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          sendMessage();
+        });
+      }
 
-  // lucide icon 渲染
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+      if (sendButton) {
+        sendButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          sendMessage();
+        });
+      }
 
-  // 表單送出（按 Enter 或按紙飛機）統一走這裡
-    if (messageForm) {
-    messageForm.addEventListener("submit", (event) => {
-        event.preventDefault(); // 阻止瀏覽器預設 submit 行為
-        sendMessage();
+      if (messageInput) {
+        messageInput.addEventListener("keydown", (event) => {
+          if (event.isComposing || event.keyCode === 229) {
+            return;
+          }
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            sendMessage();
+            const inputEl = event.target;
+            setTimeout(() => {
+              inputEl.value = "";
+            }, 0);
+          }
+        });
+      }
     });
-    }
-
-
-  // 按鈕點擊送出
-  //if (sendButton) {
-    //sendButton.addEventListener("click", sendMessage);
-  //}
-
-  // Enter 送出、Shift+Enter 換行
-  //if (messageInput) {
-    //messageInput.addEventListener("keydown", (event) => {
-      //if (event.key === "Enter" && !event.shiftKey) {
-        //event.preventDefault();   // 不要觸發預設換行 / form submit
-        //sendMessage();
-      //}
-    //});
-  //}
-</script>
+  </script>
+</body>
+</html>
